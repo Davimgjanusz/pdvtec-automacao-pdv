@@ -70,8 +70,35 @@ Ordem de execução:
 3. **Onda 1 — Loja Piloto** — backup, atualização e healthcheck na loja canário.
 4. **Onda 2 — Demais Lojas** — mesma sequência no restante do parque.
 
-Em qualquer uma das ondas, se um passo falhar o bloco `post { failure }` executa
-`rollback-pdv.sh` naquele agente, restaurando o último backup.
+Em qualquer uma das ondas, se um passo falhar, o rollback é acionado naquele
+agente, restaurando o último backup. A onda continua marcada como `FAILURE`: um
+rollback bem-sucedido significa que a loja voltou ao estado anterior, não que a
+atualização deu certo.
+
+### Pré-requisito: a Shared Library
+
+O `Jenkinsfile` importa a biblioteca `pdvtec-shared-library`:
+
+```groovy
+@Library('pdvtec-shared-library@main') _
+```
+
+A mecânica de cada onda — backup → atualização → healthcheck, com rollback
+automático — vive no step `executarOndaPdv` dessa biblioteca. Este repositório
+mantém os scripts que rodam dentro do PDV; a biblioteca é a cola entre eles e o
+Jenkins.
+
+**Sem a biblioteca cadastrada, o pipeline falha no carregamento**, antes de
+qualquer estágio, com `unable to resolve class` ou
+`No such library: pdvtec-shared-library`. O cadastro é feito uma vez, em
+**Manage Jenkins → System → Global Pipeline Libraries**, com *Name* =
+`pdvtec-shared-library`. As instruções completas estão no README do repositório
+[pdvtec-shared-library](https://github.com/Davimgjanusz/pdvtec-shared-library).
+
+Note também o `checkout scm` no início de cada onda: ele é obrigatório. O
+`@Library` disponibiliza os *steps*, não os scripts — estes precisam estar no
+workspace do agente da loja, e o checkout tem de acontecer dentro do estágio que
+declara o `agent`.
 
 ## Fluxo de contribuição
 

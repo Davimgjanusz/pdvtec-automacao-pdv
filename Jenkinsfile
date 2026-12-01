@@ -1,6 +1,16 @@
 // Pipeline de atualizacao dos PDVs da PDVTEC.
 // Fluxo: valida scripts e manifestos -> aprovacao manual -> onda piloto -> demais lojas.
 // Em caso de falha em qualquer onda, o rollback e disparado no proprio agente.
+//
+// A mecanica de cada onda (backup -> atualizacao -> healthcheck, com rollback
+// automatico e relancamento da falha) vive na shared library
+// pdvtec-shared-library, no step executarOndaPdv. Este arquivo descreve apenas
+// QUAIS ondas existem e em QUAIS agentes elas rodam.
+//
+// O `_` ao final do @Library e obrigatorio: e o alvo da anotacao quando nao se
+// importa uma classe especifica.
+@Library('pdvtec-shared-library@main') _
+
 pipeline {
     agent none
 
@@ -54,17 +64,18 @@ pipeline {
                 label "${params.LABEL_PILOTO}"
             }
             steps {
-                sh '''
-                    set -e
-                    ./scripts/linux/backup-pdv.sh "${VERSAO_PACOTE}"
-                    ./scripts/linux/atualizar-pdv.sh "${VERSAO_PACOTE}"
-                    ./scripts/linux/healthcheck-pdv.sh
-                '''
-            }
-            post {
-                failure {
-                    sh './scripts/linux/rollback-pdv.sh'
-                }
+                // Obrigatorio: executarOndaPdv roda os scripts de scripts/
+                // relativos ao workspace DESTE agente. O @Library traz os
+                // steps da biblioteca, nao os scripts.
+                checkout scm
+
+                // Substitui backup + atualizacao + healthcheck + rollback no
+                // post{failure}. O step ja aciona o rollback na primeira falha
+                // e relanca a excecao, deixando o estagio FAILURE.
+                executarOndaPdv(
+                    versao: params.VERSAO_PACOTE,
+                    sistema: 'linux'
+                )
             }
         }
 
@@ -74,17 +85,16 @@ pipeline {
                 label "${params.LABEL_PRODUCAO}"
             }
             steps {
-                sh '''
-                    set -e
-                    ./scripts/linux/backup-pdv.sh "${VERSAO_PACOTE}"
-                    ./scripts/linux/atualizar-pdv.sh "${VERSAO_PACOTE}"
-                    ./scripts/linux/healthcheck-pdv.sh
-                '''
-            }
-            post {
-                failure {
-                    sh './scripts/linux/rollback-pdv.sh'
-                }
+                checkout scm
+
+                // Parque maior e mais heterogeneo que o piloto: tolera um PDV
+                // que demore mais para subir antes de declarar falha.
+                executarOndaPdv(
+                    versao: params.VERSAO_PACOTE,
+                    sistema: 'linux',
+                    retentativas: 5,
+                    intervaloSegundos: 10
+                )
             }
         }
     }
