@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# .gitignore do pdvtec-automacao-pdv
+#
+# Regra geral: este repositorio versiona apenas scripts, manifestos e a
+# definicao do pipeline. Nada que seja gerado em tempo de execucao nos PDVs,
+# nem credencial de acesso as lojas, deve ser commitado.
+# ---------------------------------------------------------------------------
+
+# --- Artefatos de execucao dos scripts nos PDVs ---------------------------
+# Gerados por backup-pdv.sh / backup-pdv.ps1 e pelo atualizar.
+backups/
+pacotes/
+*.tar.gz
+*.tgz
+*.zip
+*.bak
+*.dump
+*.db
+VERSAO_ATUAL.txt
+ultimo_backup.*
+
+# --- Logs locais ----------------------------------------------------------
+*.log
+logs/
+nohup.out
+
+# --- Credenciais e configuracao local (NUNCA commitar) --------------------
+# Acesso SSH/WinRM as lojas vive no Jenkins Credentials, nao aqui.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.ppk
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+known_hosts
+*.secret
+segredos*
+credenciais*
+config/*.local.json
+
+# --- Node.js (usado apenas por tools/validar-manifesto.js) ----------------
+node_modules/
+npm-debug.log*
+.npm/
+
+# --- Arquivos temporarios -------------------------------------------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.orig
+*.rej
+tmp/
+temp/
+
+# --- Sistema operacional --------------------------------------------------
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+# macOS
+.DS_Store
+.AppleDouble
+._*
+# Linux
+.directory
+.Trash-*
+
+# --- Editores e IDEs ------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.iml
+*.code-workspace
+
+# --- Ferramentas de agente/IA --------------------------------------------
+.claude/

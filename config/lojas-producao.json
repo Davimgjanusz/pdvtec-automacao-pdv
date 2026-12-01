@@ -1,0 +1,9 @@
+{
+  "lojas": [
+    {
+      "codigo": "02",
+      "label": "pdv-producao",
+      "sistema": "linux"
+    }
+  ]
+}

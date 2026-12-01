@@ -1,0 +1,35 @@
+name: Validacao de Scripts e Manifestos
+
+# Valida tanto os PRs de feature para develop quanto a promocao develop -> main.
+on:
+  pull_request:
+    branches: [ develop, main ]
+  push:
+    branches: [ develop, main ]
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxe dos scripts Bash
+        run: |
+          chmod +x scripts/linux/*.sh
+          # Um 'bash -n' por arquivo: passar o glob inteiro validaria apenas o
+          # primeiro script, pois os demais viram argumentos posicionais.
+          for s in scripts/linux/*.sh; do
+            echo "Validando $s"
+            bash -n "$s"
+          done
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validar manifestos de lojas
+        run: |
+          node tools/validar-manifesto.js config/lojas-piloto.json
+          node tools/validar-manifesto.js config/lojas-producao.json

@@ -1,0 +1,9 @@
+{
+  "lojas": [
+    {
+      "codigo": "01",
+      "label": "loja-01",
+      "sistema": "linux"
+    }
+  ]
+}
